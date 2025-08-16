@@ -6,7 +6,7 @@ import sys
 
 import yaml
 from flask import Flask, current_app, jsonify, make_response, request
-
+from flask_limiter import Limiter
 try:
     from src.signoz_mcp_server.processor.signoz_processor import SignozApiProcessor
     from src.signoz_mcp_server.stdio_server import run_stdio_server
@@ -18,6 +18,13 @@ except ImportError:
 app = Flask(__name__)
 logger = logging.getLogger(__name__)
 
+# Global (shared) 10 req/s across the whole app
+limiter = Limiter(
+    key_func=lambda: "global",  # single shared bucket for everyone
+    storage_uri=os.getenv("RATE_LIMIT_STORAGE_URI", "memory://"),  # use redis in prod
+    app=app,
+    default_limits=["75 per minute"],
+)
 
 # Load configuration from environment variables, then YAML as fallback
 def load_config():
